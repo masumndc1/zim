@@ -67,3 +67,21 @@ masum@controller:~$
 masum@controller:~$ kubectl get pods sa-dv1 -o jsonpath --template={.status.podIP}
 10.244.1.115
 masum@controller:~$
+
+-- service running inside a node where kubelet service is running
+
+root@kind-worker2:/# systemctl list-unit-files --type service | grep kubelet -A3 -B3
+iscsid.service                         disabled        enabled
+kmod-static-nodes.service              static          -
+kmod.service                           alias           -
+kubelet.service                        enabled         enabled
+modprobe@.service                      static          -
+nfs-common.service                     masked          enabled
+nfs-idmapd.service                     static          -
+root@kind-worker2:/#
+
+-- similarly, check any service for example journald service
+
+root@kind-worker2:/# systemctl list-unit-files --type service | grep -i journald.service
+systemd-journald.service               static          -
+root@kind-worker2:/#
