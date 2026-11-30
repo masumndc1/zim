@@ -271,3 +271,20 @@ deployment.apps/app-cache
 REVISION  CHANGE-CAUSE
 1         <none>
 2         kubectl set image deployment app-cache memcached=mecached:1.6.10 --record=true
+
+-- check everything in a namespace including the deployment
+
+❯ kubectl get all -n t75
+NAME                                    READY   STATUS    RESTARTS   AGE
+pod/nginx-deployment-647677fc66-dfch2   1/1     Running   0          41s
+pod/nginx-deployment-647677fc66-q7bsx   1/1     Running   0          41s
+pod/nginx-deployment-647677fc66-rnv2j   1/1     Running   0          41s
+
+NAME                         TYPE        CLUSTER-IP     EXTERNAL-IP   PORT(S)   AGE
+service/accounting-service   ClusterIP   10.96.233.22   <none>        80/TCP    42s
+
+NAME                               READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/nginx-deployment   3/3     3            3           42s
+
+NAME                                          DESIRED   CURRENT   READY   AGE
+replicaset.apps/nginx-deployment-647677fc66   3         3         3       41s
