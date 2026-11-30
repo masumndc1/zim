@@ -118,3 +118,19 @@ Available Commands:
   service               Create a service using a specified subcommand
   serviceaccount        Create a service account with the specified name
   token                 Request a service account token
+
+-- priorityclass
+
+❯ kubectl get priorityclass
+NAME                      VALUE        GLOBAL-DEFAULT   AGE   PREEMPTIONPOLICY
+system-cluster-critical   2000000000   false            35d   PreemptLowerPriority
+system-node-critical      2000001000   false            35d   PreemptLowerPriority
+
+
+-- example of wget when checking connectivity of a pod
+
+❯ kubectl exec frontend -it -n g04 -- /bin/sh
+/ #
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+remote file exists
