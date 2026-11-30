@@ -1,0 +1,30 @@
+
+
+--
+
+
+-- create the tls cert and key
+❯ cat exp_openssl.sh
+#!/bin/bash
+
+# create the tls key and cert
+openssl req -nodes -new -x509 \
+  -keyout accounting.key -out accounting.crt \
+  -subj "/CN=accounting.tls"
+myenv ❯
+
+-- now create a resource of kind secret.
+❯ kubectl create secret tls accounting-secret --cert=accounting.crt \
+  --key=accounting.key -n t75 --dry-run=client -o yaml >> secret-tls.yaml
+❯ cat secret-tls.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: accounting-secret
+  namespace: t75
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFekNDQWZ1Z0F3SUJBZ0lVV0p
+  tls.key: LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0tCk1JSUV2QUlCQURBTkJna3Foa2lHOXc
+type: kubernetes.io/tls
+
+--
