@@ -1,0 +1,21 @@
+
+
+-- certificates in kubernetes
+
+root@kind-control-plane:/etc/kubernetes# ls
+admin.conf  controller-manager.conf  kubelet.conf  manifests  pki  scheduler.conf  super-admin.conf
+root@kind-control-plane:/etc/kubernetes#
+
+root@kind-control-plane:/etc/kubernetes/pki# pwd
+/etc/kubernetes/pki
+root@kind-control-plane:/etc/kubernetes/pki# ls
+apiserver-etcd-client.crt  apiserver-kubelet-client.crt  apiserver.crt  ca.crt  etcd
+front-proxy-ca.key      front-proxy-client.key  sa.pub
+apiserver-etcd-client.key  apiserver-kubelet-client.key  apiserver.key  ca.key
+front-proxy-ca.crt  front-proxy-client.crt  sa.key
+root@kind-control-plane:/etc/kubernetes/pki#
+
+root@kind-control-plane:/etc/kubernetes# cat kubelet.conf | grep -i client
+    client-certificate: /var/lib/kubelet/pki/kubelet-client-current.pem
+    client-key: /var/lib/kubelet/pki/kubelet-client-current.pem
+root@kind-control-plane:/etc/kubernetes#
