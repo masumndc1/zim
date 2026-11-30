@@ -1,0 +1,74 @@
+
+
+-- roles
+
+❯ kubectl get role
+NAME        CREATED AT
+read-only   2026-11-10T17:29:13Z
+❯ kubectl describe role read-only
+Name:         read-only
+Labels:       <none>
+Annotations:  <none>
+PolicyRule:
+  Resources         Non-Resource URLs  Resource Names  Verbs
+  ---------         -----------------  --------------  -----
+  pods              []                 []              [list get watch]
+  services          []                 []              [list get watch]
+  deployments.apps  []                 []              [list get watch]
+
+> kubectl create role read-only --verb=list,get,watch --resource=pods,deployments,services --dry-run=client -o yaml
+❯ kubectl get role read-only -o yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  creationTimestamp: "2026-11-10T17:29:13Z"
+  name: read-only
+  namespace: default
+  resourceVersion: "600573"
+  uid: a72746f8-cec5-494d-ac30-fe40f34227a1
+rules:
+- apiGroups:
+  - ""
+  resources:
+  - pods
+  - services
+  verbs:
+  - list
+  - get
+  - watch
+- apiGroups:
+  - apps
+  resources:
+  - deployments
+  verbs:
+  - list
+  - get
+  - watch
+
+-- listing cluster role
+
+❯ kubectl get clusterroles | grep -v system
+NAME                                                                   CREATED AT
+admin                                                                  2026-10-22T20:04:24Z
+argocd-application-controller                                          2026-11-17T20:14:17Z
+argocd-applicationset-controller                                       2026-11-17T20:14:17Z
+argocd-server                                                          2026-11-17T20:14:17Z
+cilium                                                                 2026-10-22T20:21:33Z
+cilium-operator                                                        2026-10-22T20:21:33Z
+cluster-admin                                                          2026-10-22T20:04:24Z
+edit                                                                   2026-10-22T20:04:24Z
+hubble-ui                                                              2026-10-22T20:21:33Z
+kubeadm:get-nodes                                                      2026-10-22T20:04:24Z
+local-path-provisioner-role                                            2026-10-22T20:04:26Z
+tetragon                                                               2026-10-22T20:06:54Z
+tetragon-operator                                                      2026-10-22T20:06:54Z
+view                                                                   2026-10-22T20:04:24Z
+❯
+
+-- list if you can list or auth
+
+❯ kubectl auth can-i get pods -n default --as admin
+no
+❯ kubectl auth can-i get pods -n kube-system --as admin
+no
+❯
