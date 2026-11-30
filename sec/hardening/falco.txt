@@ -1,0 +1,81 @@
+
+
+--
+-- falco: detecting threads of host and container level security.
+-- more on this: practical cloud native security with falco o'reilly.
+--
+-- install gpg key
+
+curl -fsSL https://falco.org/repo/falcosecurity-packages.asc | \
+sudo gpg --dearmor -o /usr/share/keyrings/falco-archive-keyring.gpg
+
+--
+
+echo "deb [signed-by=/usr/share/keyrings/falco-archive-keyring.gpg] https://download.falco.org/packages/deb stable main" | \
+sudo tee -a /etc/apt/sources.list.d/falcosecurity.list
+
+sudo apt-get install apt-transport-https
+sudo apt-get update -y
+sudo apt-get install -y falco
+
+-- it should be ready and running
+
+root@kind-worker:/# systemctl status falco
+● falco-modern-bpf.service - Falco: Container Native Runtime Security with modern ebpf
+     Loaded: loaded (/lib/systemd/system/falco-modern-bpf.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-11-30 21:31:40 UTC; 10s ago
+       Docs: https://falco.org/docs/
+   Main PID: 5689 (falco)
+      Tasks: 23 (limit: 9564)
+     Memory: 120.1M
+        CPU: 1.585s
+     CGroup: /system.slice/falco-modern-bpf.service
+             └─5689 /usr/bin/falco -o engine.kind=modern_ebpf
+
+-- for redhat based os
+
+sudo yum install -y epel-release
+sudo rpm --import https://falco.org/repo/falcosecurity-packages.asc
+sudo curl -o /etc/yum.repos.d/falcosecurity.repo https://falco.org/repo/falcosecurity-rpm.repo
+sudo yum update -y
+
+sudo yum install -y kernel-devel-$(uname -r)
+sudo yum install -y dialog
+sudo yum install -y falco
+
+--
+
+root@kind-worker2:/etc/falco# ls
+config.d  falco.yaml  falco_rules.local.yaml  falco_rules.yaml  rules.d
+root@kind-worker2:/etc/falco#
+
+root@kind-worker2:/etc/falco/config.d# ls
+engine-kind-falcoctl.yaml  falco.container_plugin.yaml
+root@kind-worker2:/etc/falco/config.d# cat engine-kind-falcoctl.yaml
+engine:
+    kind: modern_ebpf
+root@kind-worker2:/etc/falco/config.d# cat falco.container_plugin.yaml
+# Enable container plugin for linux non musl installation.
+load_plugins: [container]
+root@kind-worker2:/etc/falco/config.d#
+
+-- a custom rule placed in /etc/falco directory and restart falco service.
+
+cat falco_rules.local.yaml
+- rule: Terminal shell in container
+  desc: A shell was used as the entrypoint/exec point into a container with an attached terminal.
+  condition: >
+    spawned_process and container
+    and shell_procs and proc.tty != 0
+    and container_entrypoint
+    and not user_expected_terminal_shell_in_container_conditions
+  output: >
+    Opened shell: %evt.time,%user.name,%container.name
+  priority: ALERT
+  tags: [container, shell, mitre_execution]%
+
+-- when you open a shell of a pod, you will get notification like below.
+
+Nov 30 21:51:31 kind-worker2 falco[5086]: 21:51:31.589595957: Alert Opened
+shell: 21:51:31.589595957,root,<NA> container_id=e40c4aca8d54 container_name=<NA>
+container_image_repository=<NA> container_image_tag=<NA> k8s_pod_name=<NA> k8s_ns_name=<NA>
