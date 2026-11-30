@@ -227,3 +227,57 @@ DESCRIPTION:
 
     If the OS field is set to linux, the following fields must be unset:
     -securityContext.windowsOptions
+
+-- list of control-plan-pod running in control plane
+
+root@kind-control-plane:/# kubectl get po -o wide -A --field-selector spec.nodeName=kind-control-plane
+NAMESPACE            NAME                                         READY   STATUS    RESTARTS       AGE    IP             NODE                 NOMINATED NODE   READINESS GATES
+kube-system          cilium-envoy-g8z48                           1/1     Running   7 (29h ago)    35d    172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          cilium-q2mj4                                 1/1     Running   7 (29h ago)    35d    172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          coredns-674b8bbfcf-lkg87                     1/1     Running   7 (29h ago)    35d    10.244.0.35    kind-control-plane   <none>           <none>
+kube-system          coredns-674b8bbfcf-q87dq                     1/1     Running   7 (29h ago)    35d    10.244.0.213   kind-control-plane   <none>           <none>
+kube-system          etcd-kind-control-plane                      1/1     Running   1 (29h ago)    2d2h   172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          kube-apiserver-kind-control-plane            1/1     Running   1 (29h ago)    2d2h   172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          kube-controller-manager-kind-control-plane   1/1     Running   13 (29h ago)   35d    172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          kube-scheduler-kind-control-plane            1/1     Running   12 (29h ago)   35d    172.18.0.2     kind-control-plane   <none>           <none>
+kube-system          tetragon-4zx4h                               2/2     Running   29 (29h ago)   35d    172.18.0.2     kind-control-plane   <none>           <none>
+local-path-storage   local-path-provisioner-7dc846544d-xnh54      1/1     Running   9 (29h ago)    35d    10.244.0.133   kind-control-plane   <none>           <none>
+root@kind-control-plane:/#
+
+-- following is the parameters, taint used to prevent the scheduling the pods
+
+❯ kubectl describe node kind-control-plan | grep -i taints
+Taints:             node-role.kubernetes.io/control-plane:NoSchedule
+❯ kubectl describe node kind-worker | grep -i taints
+Taints:             <none>
+❯ kubectl describe node kind-worker | grep -i taints
+Taints:             <none>
+
+-- example of read-only-root-filesystem
+
+❯ cat read-only-filesystem-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+spec:
+  containers:
+  - name: nginx
+    image: nginx:1.21.6
+    # following line is the most important here
+    securityContext:
+      readOnlyRootFilesystem: true
+    volumeMounts:
+    - name: nginx-run
+      mountPath: /var/run
+    - name: nginx-cache
+      mountPath: /var/cache/nginx
+    - name: nginx-data
+      mountPath: /usr/local/nginx
+  volumes:
+  - name: nginx-run
+    emptyDir: {}
+  - name: nginx-data
+    emptyDir: {}
+  - name: nginx-cache
+    emptyDir: {}%
