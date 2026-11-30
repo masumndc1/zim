@@ -29,3 +29,66 @@ spec:
          restartPolicy: OnFailure
          nodeSelector:
 	    nodenickname: node1
+
+❯ kubectl get no --show-labels
+NAME                 STATUS   ROLES           AGE   VERSION   LABELS
+kind-control-plane   Ready    control-plane   35d   v1.33.4
+beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=ar
+m64,kubernetes.io/hostname=kind-control-plane,kubernetes.io/os=linux,node-role.
+kubernetes.io/control-plane=,node.kubernetes.io/exclude-from-external-load-bala
+ncers=
+
+kind-worker          Ready    <none>          35d   v1.33.4
+beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=ar
+m64,kubernetes.io/hostname=kind-worker,kubernetes.io/os=linux
+
+kind-worker2         Ready    <none>          35d   v1.33.4
+beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux,kubernetes.io/arch=ar
+m64,kubernetes.io/hostname=kind-worker2,kubernetes.io/os=linux
+❯
+
+-- make one label to a node
+
+❯ kubectl label no kind-worker disktype=ssd
+node/kind-worker labeled
+❯ kubectl get no kind-worker --show-labels
+NAME          STATUS   ROLES    AGE   VERSION   LABELS
+kind-worker   Ready    <none>   35d   v1.33.4
+beta.kubernetes.io/arch=arm64,beta.kubernetes.io/os=linux, "disktype=ssd" ,kubernet
+es.io/arch=arm64,kubernetes.io/hostname=kind-worker,kubernetes.io/os=linux
+
+❯ kubectl get no -l disktype=ssd
+NAME          STATUS   ROLES    AGE   VERSION
+kind-worker   Ready    <none>   35d   v1.33.4
+
+-- for a pod which will be run on a node which has label disktype=ssd
+
+❯ cat exp_pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  labels:
+    run: ssd-nginx
+  name: ssd-nginx
+spec:
+  nodeSelector:
+    disktype: ssd
+  containers:
+  - image: nginx
+    name: nginx
+    resources: {}
+  dnsPolicy: ClusterFirst
+  restartPolicy: Always
+status: {}
+
+
+❯ kubectl get pod ssd-nginx
+NAME        READY   STATUS    RESTARTS   AGE
+ssd-nginx   1/1     Running   0          116s
+❯ kubectl describe pod ssd-nginx | grep -Ei 'node|label'
+Node:             kind-worker/172.18.0.3
+Labels:           run=ssd-nginx
+Node-Selectors:   disktype=ssd
+Tolerations:
+node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
