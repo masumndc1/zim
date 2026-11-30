@@ -1,0 +1,65 @@
+
+
+-- auditing of the log
+
+-- place following in /etc/kubernetes/of control node.
+
+root@kind-control-plane:/etc/kubernetes# ls
+admin.conf  audit-policy.yaml  controller-manager.conf  kubelet.conf  manifests  pki  scheduler.conf  super-admin.conf
+root@kind-control-plane:/etc/kubernetes#
+
+❯ cat audit-policy.yaml
+
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages:
+  - "RequestReceived"
+rules:
+  - level: RequestResponse
+    resources:
+    - group: ""
+      resources: ["pods"]
+  - level: Metadata
+    resources:
+    - group: ""
+      resources: ["pods/log", "pods/status"]%
+
+
+-- now add reference of this file in /etc/kubernetes/manifests/kube-apiserver.yaml file
+
+root@kind-control-plane:/etc/kubernetes# cat manifests/kube-apiserver.yaml | grep -i audit
+    - --audit-policy-file=/etc/kubernetes/audit-policy.yaml
+    - --audit-log-path=/var/log/kubernetes/audit/audit.log
+root@kind-control-plane:/etc/kubernetes#
+
+root@kind-control-plane:/etc/kubernetes# cat manifests/kube-apiserver.yaml | grep -i volume
+    volumeMounts:
+    - mountPath: /etc/kubernetes/audit-policy.yaml
+      name: audit
+      readOnly: true
+    - mountPath: /var/log/kubernetes/audit/
+      name: audit-log
+      readOnly: false
+
+  - hostPath:
+      path: /etc/kubernetes/audit-policy.yaml
+      type: File
+    name: audit
+  - hostPath:
+      path: /var/log/kubernetes/audit/
+      type: DirectoryOrCreate
+    name: audit-log
+
+-- after the restart of kubelet service in controler node, you will see log files are
+
+root@kind-control-plane:/var/log/kubernetes/audit# pwd
+/var/log/kubernetes/audit
+root@kind-control-plane:/var/log/kubernetes/audit# ls
+audit.log
+
+root@kind-control-plane:/var/log/kubernetes/audit# ls -la
+total 5660
+drwxr-xr-x 2 root root    4096 Nov 30 22:29 .
+drwxr-xr-x 3 root root    4096 Nov 30 22:29 ..
+-rw------- 1 root root 5784576 Nov 30 22:35 audit.log
+root@kind-control-plane:/var/log/kubernetes/audit#
