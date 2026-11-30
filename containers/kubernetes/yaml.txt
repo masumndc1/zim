@@ -6,3 +6,11 @@
 ... we can find more how to write yaml file for kubernetes from
 
 https://kubernetes-v1-4.github.io/docs/user-guide/
+
+-- example of yamls
+
+root@kind-control-plane:/etc/kubernetes/manifests# pwd
+/etc/kubernetes/manifests
+root@kind-control-plane:/etc/kubernetes/manifests# ls
+etcd.yaml  kube-apiserver.yaml  kube-controller-manager.yaml  kube-scheduler.yaml
+root@kind-control-plane:/etc/kubernetes/manifests#
