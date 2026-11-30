@@ -1,0 +1,77 @@
+
+
+-- network policy
+-- network policy in kubernetes is required to controll incoming and outgoing
+-- traffic.
+
+❯ cat deny-all-ingress-network-policy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: g04
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+
+❯ kubectl get ns g04 --show-labels
+NAME   STATUS   AGE   LABELS
+g04    Active   12m   app=orion,kubernetes.io/metadata.name=g04
+❯
+
+❯ cat deny-all-ingress-network-policy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: g04
+spec:
+  podSelector: {}
+  policyTypes:
+  - Ingress
+
+❯ cat backend-ingress-network-policy.yaml
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-ingress
+  namespace: g04
+spec:
+  podSelector:
+    matchLabels:
+      tier: backend
+  policyTypes:
+  - Ingress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          app: orion
+      podSelector:
+        matchLabels:
+          tier: frontend
+    ports:
+    - protocol: TCP
+      port: 3000
+
+-- now we can test it
+
+❯ kubectl exec frontend -it -n g04 -- /bin/sh
+/ #
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+remote file exists
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+remote file exists
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+wget: download timed out
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+wget: download timed out
+/ # wget --spider --timeout=1 10.244.2.251:3000
+Connecting to 10.244.2.251:3000 (10.244.2.251:3000)
+remote file exists
+/ #
