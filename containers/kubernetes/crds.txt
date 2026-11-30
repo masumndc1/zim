@@ -1,0 +1,152 @@
+
+
+-- custom resource definations(CRD)
+
+-- for example, to apply the following,
+
+wget -c https://github.com/cloudnative-pg/cloudnative-pg/releases/download/v1.28.4/cnpg-1.28.4.yaml
+
+❯ kubectl apply --server-side -f cnpg-1.28.4.yaml
+namespace/cnpg-system serverside-applied
+customresourcedefinition.apiextensions.k8s.io/backups.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/clusterimagecatalogs.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/clusters.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/databases.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/failoverquorums.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/imagecatalogs.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/poolers.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/publications.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/scheduledbackups.postgresql.cnpg.io serverside-applied
+customresourcedefinition.apiextensions.k8s.io/subscriptions.postgresql.cnpg.io serverside-applied
+serviceaccount/cnpg-manager serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-database-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-database-viewer-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-manager serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-publication-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-publication-viewer-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-subscription-editor-role serverside-applied
+clusterrole.rbac.authorization.k8s.io/cnpg-subscription-viewer-role serverside-applied
+clusterrolebinding.rbac.authorization.k8s.io/cnpg-manager-rolebinding serverside-applied
+configmap/cnpg-default-monitoring serverside-applied
+service/cnpg-webhook-service serverside-applied
+deployment.apps/cnpg-controller-manager serverside-applied
+mutatingwebhookconfiguration.admissionregistration.k8s.io/cnpg-mutating-webhook-configuration serverside-applied
+validatingwebhookconfiguration.admissionregistration.k8s.io/cnpg-validating-webhook-configuration serverside-applied
+
+-- this will install following crds
+
+❯ kubectl get crd | grep -i postgre
+backups.postgresql.cnpg.io                     2026-11-30T07:50:40Z
+clusterimagecatalogs.postgresql.cnpg.io        2026-11-30T07:50:40Z
+clusters.postgresql.cnpg.io                    2026-11-30T07:50:40Z
+databases.postgresql.cnpg.io                   2026-11-30T07:50:40Z
+failoverquorums.postgresql.cnpg.io             2026-11-30T07:50:40Z
+imagecatalogs.postgresql.cnpg.io               2026-11-30T07:50:40Z
+poolers.postgresql.cnpg.io                     2026-11-30T07:50:40Z
+publications.postgresql.cnpg.io                2026-11-30T07:50:40Z
+scheduledbackups.postgresql.cnpg.io            2026-11-30T07:50:40Z
+subscriptions.postgresql.cnpg.io               2026-11-30T07:50:40Z
+❯
+
+-- after installing we have following api resources
+
+❯ kubectl api-resources --api-group=postgresql.cnpg.io
+NAME                   SHORTNAMES   APIVERSION              NAMESPACED   KIND
+backups                             postgresql.cnpg.io/v1   true         Backup
+clusterimagecatalogs                postgresql.cnpg.io/v1   false        ClusterImageCatalog
+clusters                            postgresql.cnpg.io/v1   true         Cluster
+databases                           postgresql.cnpg.io/v1   true         Database
+failoverquorums                     postgresql.cnpg.io/v1   true         FailoverQuorum
+imagecatalogs                       postgresql.cnpg.io/v1   true         ImageCatalog
+poolers                             postgresql.cnpg.io/v1   true         Pooler
+publications                        postgresql.cnpg.io/v1   true         Publication
+scheduledbackups                    postgresql.cnpg.io/v1   true         ScheduledBackup
+subscriptions                       postgresql.cnpg.io/v1   true         Subscription
+❯
+
+
+❯ kubectl explain clusters.postgresql.cnpg.io/v1
+GROUP:      postgresql.cnpg.io
+KIND:       Cluster
+VERSION:    v1
+
+DESCRIPTION:
+    Cluster defines the API schema for a highly available PostgreSQL database
+    cluster
+    managed by CloudNativePG.
+
+FIELDS:
+  apiVersion    <string>
+    APIVersion defines the versioned schema of this representation of an object.
+    Servers should convert recognized schemas to the latest internal value, and
+    may reject unrecognized values. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+
+  kind  <string>
+    Kind is a string value representing the REST resource this object
+    represents. Servers may infer this from the endpoint the client submits
+    requests to. Cannot be updated. In CamelCase. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+
+  metadata      <ObjectMeta> -required-
+    Standard object's metadata. More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#metadata
+
+  spec  <Object> -required-
+    Specification of the desired behavior of the cluster.
+    More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
+
+  status        <Object>
+    Most recently observed status of the cluster. This data may not be up
+    to date. Populated by the system. Read-only.
+    More info:
+    https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#spec-and-status
+
+-- check the deployments from previous steps
+
+❯ kubectl get deployment -n cnpg-system
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+cnpg-controller-manager   1/1     1            1           3h40m
+
+❯ kubectl get deployment -n cnpg-system cnpg-controller-manager
+NAME                      READY   UP-TO-DATE   AVAILABLE   AGE
+cnpg-controller-manager   1/1     1            1           3h40m
+❯
+
+-- after we have our crds are ready, we can now create custome resource (CR) by using it.
+-- example can be found https://github.com/cloudnative-pg/cloudnative-pg/tree/main/docs/src
+
+❯ cat kustomization.yaml
+resources:
+  - cluster-example.yaml
+❯ cat cluster-example.yaml
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: my-postgres-cluster
+  namespace: default
+spec:
+  instances: 2
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+  storage:
+    size: 1Gi
+
+❯ kubectl apply -k ./
+cluster.postgresql.cnpg.io/my-postgres-cluster created
+❯
+❯ kubectl get cluster
+NAME                  AGE   INSTANCES   READY   STATUS               PRIMARY
+my-postgres-cluster   26s   1                   Setting up primary
+❯ kubectl describe cluster my-postgres-cluster
+
+-- output cut --
+
+-- if you want to edit the custome resource definition, we can do that by
+
+❯ kubectl edit cluster my-postgres-cluster
+Edit cancelled, no changes made.
+❯
