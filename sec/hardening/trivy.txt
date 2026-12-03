@@ -107,3 +107,25 @@ Basic example scanning a Python Alpine image.
 10. Scan a remote Git repository
 trivy repo https://github.com/example/project --scanners vuln,secret,misconfig
 Scans a remote Git repo directly for vulnerabilities, secrets, and misconfigs.
+
+
+-- if we need to scan an docker image by trivy, for example.
+
+❯ docker image ls
+IMAGE                                                                                  ID             DISK USAGE   CONTENT SIZE   EXTRA
+almalinux/9-base:latest                                                                b832307aed71        277MB         65.1MB
+
+❯ trivy image almalinux/9-base:latest
+2026-12-03T19:24:17+02:00       INFO    [vulndb] Need to update DB
+2026-12-03T19:24:17+02:00       INFO    [vulndb] Downloading vulnerability DB...
+2026-12-03T19:24:17+02:00       INFO    [vulndb] Downloading artifact...        repo="mirror.gcr.io/aquasec/trivy-db:2"
+142.04 MiB / 142.04 MiB [------------------------------------------------------------------------------------------------------------------------------] 100.00% 5.37 MiB p/s 27s
+2026-12-03T19:24:45+02:00       INFO    [vulndb] Artifact successfully downloaded       repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-12-03T19:24:45+02:00       INFO    [vuln] Vulnerability scanning is enabled
+2026-12-03T19:24:45+02:00       INFO    [secret] Secret scanning is enabled
+2026-12-03T19:24:45+02:00       INFO    [secret] If your scanning is slow, please try '--scanners vuln' to disable secret scanning
+2026-12-03T19:24:45+02:00       INFO    [secret] Please see https://trivy.dev/docs/v0.76/guide/scanner/secret#recommendation for faster secret detection
+2026-12-03T19:24:48+02:00       INFO    [python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
+2026-12-03T19:24:48+02:00       INFO    Detected OS     family="alma" version="9.6"
+2026-12-03T19:24:48+02:00       INFO    [alma] Detecting vulnerabilities...     os_version="9" pkg_num=153
+2026-12-03T19:24:48+02:00       INFO    Number of language-specific files       num=0
