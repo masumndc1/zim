@@ -1,0 +1,119 @@
+
+
+-- runtime, gvisor.
+
+-- installing it:
+
+root@kind-worker:/# apt search runsc
+Sorting... Done
+Full Text Search... Done
+dh-runit/oldstable 2.15.2 all
+  debhelper add-on to handle runit runscripts
+
+getty-run/oldstable 2.1.2-54 all
+  runscripts to supervise getty processes
+
+runsc/oldstable 0.0~20221219.0-2+b3 arm64
+  gVisor container sandbox runtime
+
+root@kind-worker:/# apt install runsc
+root@kind-worker:/etc/containerd# pwd
+/etc/containerd
+root@kind-worker:/etc/containerd# ls
+config.toml  cri-base.json
+root@kind-worker:/etc/containerd#
+
+-- another way of install bash following in the cli
+
+(
+  set -e
+  ARCH=$(uname -m)
+  URL=https://storage.googleapis.com/gvisor/releases/release/latest/${ARCH}
+  wget ${URL}/gvisor.tar.zstd ${URL}/gvisor.tar.zstd.sha512
+  sha512sum -c gvisor.tar.zstd.sha512
+  sudo tar --zstd -xf gvisor.tar.zstd -C /usr/local/bin
+  rm -f gvisor.tar.zstd gvisor.tar.zstd.sha512
+)
+
+-- recommended way
+
+sudo apt-get update && \
+sudo apt-get install -y \
+    apt-transport-https \
+    ca-certificates \
+    curl \
+    gnupg
+
+curl -fsSL https://gvisor.dev/archive.key |
+  sudo gpg --dearmor -o /usr/share/keyrings/gvisor-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture)
+  signed-by=/usr/share/keyrings/gvisor-archive-keyring.gpg]
+  https://storage.googleapis.com/gvisor/releases release main" \
+  | sudo tee /etc/apt/sources.list.d/gvisor.list > /dev/null
+
+-- add following for the confiq file.
+
+root@kind-worker:/etc/containerd# cat config.toml
+
+version = 2
+
+[plugins]
+[plugins."io.containerd.grpc.v1.cri"]
+[plugins."io.containerd.grpc.v1.cri".containerd]
+  default_runtime_name = "runc"
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes]
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc]
+  runtime_type = "io.containerd.runc.v2"
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runc.options]
+  SystemdCgroup = true
+
+[plugins."io.containerd.grpc.v1.cri".containerd.runtimes.runsc]
+  runtime_type = "io.containerd.runsc.v1"
+
+root@kind-worker:/# runsc install
+2026/12/03 16:23:52 Runtime runsc not found: adding
+2026/12/03 16:23:52 Successfully updated config.
+root@kind-worker:/#
+
+root@kind-worker:/etc/containerd# systemctl restart containerd
+
+-- first create the run time class.
+
+❯ cat runtimeclass.yaml
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata:
+  name: gvisor
+handler: runsc%
+
+-- now create the pod using this run time class
+
+❯ cat pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx-gvisor
+spec:
+  runtimeClassName: gvisor
+  containers:
+  - name: nginx
+    image: nginx:1.23.2%
+
+> kubectl apply -f runtimeclass.yaml
+> kubectl apply -f pod.yaml
+
+> kubectl exec nginx-gvisor -- dmesg
+[    0.000000] Starting gVisor...
+[    0.404747] Constructing home...
+[    0.582554] Conjuring /dev/null black hole...
+[    0.859801] Verifying that no non-zero bytes made their way into /dev/zero...
+[    1.088852] Adversarially training Redcode AI...
+[    1.544141] Searching for needles in stacks...
+[    1.599019] Politicking the oom killer...
+[    2.086291] Waiting for children...
+[    2.358559] Rewriting operating system in Javascript...
+[    2.419160] Accelerating teletypewriter to 9600 baud...
+[    2.878006] Daemonizing children...
+[    3.152902] Ready!
+
+--
