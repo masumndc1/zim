@@ -1,0 +1,156 @@
+
+
+--
+-- gatekeeper
+-- open policy agent, opa:
+-- alternative tool: kyverno
+
+-- download gatekeeper yaml file
+wget -c https://raw.githubusercontent.com/open-policy-agent/gatekeeper/refs/heads/master/deploy/gatekeeper.yaml
+
+-- deploy either by kustomize or by "kubectl apply -f" command.
+
+❯ hx kustomization.yaml
+❯ kubectl apply -k ./
+namespace/gatekeeper-system created
+resourcequota/gatekeeper-critical-pods created
+customresourcedefinition.apiextensions.k8s.io/assign.mutations.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/assignimage.mutations.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/assignmetadata.mutations.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/configpodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/configs.config.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/connectionpodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/connections.connection.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/constraintpodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/constrainttemplatepodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/constrainttemplates.templates.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/expansiontemplate.expansion.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/expansiontemplatepodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/modifyset.mutations.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/mutatorpodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/providerpodstatuses.status.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/providers.externaldata.gatekeeper.sh created
+customresourcedefinition.apiextensions.k8s.io/syncsets.syncset.gatekeeper.sh created
+serviceaccount/gatekeeper-admin created
+role.rbac.authorization.k8s.io/gatekeeper-manager-role created
+clusterrole.rbac.authorization.k8s.io/gatekeeper-manager-role created
+rolebinding.rbac.authorization.k8s.io/gatekeeper-manager-rolebinding created
+clusterrolebinding.rbac.authorization.k8s.io/gatekeeper-manager-rolebinding created
+secret/gatekeeper-webhook-server-cert created
+service/gatekeeper-webhook-service created
+deployment.apps/gatekeeper-audit created
+deployment.apps/gatekeeper-controller-manager created
+poddisruptionbudget.policy/gatekeeper-controller-manager created
+mutatingwebhookconfiguration.admissionregistration.k8s.io/gatekeeper-mutating-webhook-configuration created
+validatingwebhookconfiguration.admissionregistration.k8s.io/gatekeeper-validating-webhook-configuration created
+
+-- list of related namespace
+
+❯ kubectl get namespace | grep -i gate
+gatekeeper-system      Active   114s
+
+-- see all the resources in a namespace
+
+❯ kubectl get all -n gatekeeper-system
+NAME                                                 READY   STATUS    RESTARTS       AGE
+pod/gatekeeper-audit-64875cb9f-pdl8x                 1/1     Running   1 (4m6s ago)   4m22s
+pod/gatekeeper-controller-manager-74c9759c64-5qzbx   1/1     Running   0              4m22s
+pod/gatekeeper-controller-manager-74c9759c64-6n5pf   1/1     Running   0              4m22s
+pod/gatekeeper-controller-manager-74c9759c64-hjmzl   1/1     Running   0              4m22s
+
+NAME                                 TYPE        CLUSTER-IP    EXTERNAL-IP   PORT(S)   AGE
+service/gatekeeper-webhook-service   ClusterIP   10.96.230.3   <none>        443/TCP   4m23s
+
+NAME                                            READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/gatekeeper-audit                1/1     1            1           4m23s
+deployment.apps/gatekeeper-controller-manager   3/3     3            3           4m22s
+
+NAME                                                       DESIRED   CURRENT   READY   AGE
+replicaset.apps/gatekeeper-audit-64875cb9f                 1         1         1       4m22s
+replicaset.apps/gatekeeper-controller-manager-74c9759c64   3         3         3       4m22s
+
+--
+
+❯ cat constraint-template-labels.yaml
+apiVersion: templates.gatekeeper.sh/v1
+kind: ConstraintTemplate
+metadata:
+  name: k8srequiredlabels
+spec:
+  crd:
+    spec:
+      names:
+        kind: K8sRequiredLabels
+      validation:
+        openAPIV3Schema:
+          type: object
+          properties:
+            labels:
+              type: array
+              items:
+                type: string
+  targets:
+    - target: admission.k8s.gatekeeper.sh
+      rego: |
+        package k8srequiredlabels
+
+        violation[{"msg": msg, "details": {"missing_labels": missing}}] {
+          provided := {label | input.review.object.metadata.labels[label]}
+          required := {label | label := input.parameters.labels[_]}
+          missing := required - provided
+          count(missing) > 0
+          msg := sprintf("you must provide labels: %v", [missing])
+        }%
+
+❯ cat constraint-ns-labels.yaml
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sRequiredLabels
+metadata:
+  name: ns-must-have-app-label-key
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Namespace"]
+  parameters:
+    labels: ["app"]%
+
+-- when these two have been deployed, you can get the following error
+-- when try to deploy one namespace without any label.
+
+❯ kubectl create ns governed-ns
+Error from server (Forbidden): admission webhook "validation.gatekeeper.sh"
+denied the request: [ns-must-have-app-label-key] you must provide labels:
+{"app"}
+
+-- but following will pass through as, it has the labels in it.
+
+❯ cat namespace-app-label.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  labels:
+    app: orion
+  name: governed-ns%
+
+❯ kubectl apply -f namespace-app-label.yaml
+namespace/governed-ns created
+
+
+-- gatekeeper rule to grab images from gcr.io only
+
+❯ cat gcr-allowed-repos-constraint.yaml
+apiVersion: constraints.gatekeeper.sh/v1beta1
+kind: K8sAllowedRepos
+metadata:
+  name: repo-is-gcr
+spec:
+  match:
+    kinds:
+      - apiGroups: [""]
+        kinds: ["Pod"]
+  parameters:
+    repos:
+      - "gcr.io/"
+
+-- any other repos will be rejected when pulling image other than this.
