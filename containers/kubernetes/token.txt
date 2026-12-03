@@ -1,0 +1,9 @@
+
+
+-- creation of token
+
+❯ kubectl create token sa-api -n k97
+eyJhbGciOiJSUzI1NiIsImtpZCI6IkNTYVFIV1c4Nk1pS19DeHlLMTVRR255bGJ6dFJBSHhjdGJzW
+
+-- with just 10m of life-time
+> kubectl create token sa-api -n k97 --duration 10m
