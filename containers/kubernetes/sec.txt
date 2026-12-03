@@ -55,3 +55,146 @@ myenv ❯
 10 checks FAIL
 11 checks WARN
 0 checks INFO
+
+-- seccomp:
+
+-- a pod with seccomp default profile
+
+❯ cat pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-seccomp
+spec:
+  securityContext:
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+  - name: hello
+    image: busybox:1.28
+    command: ["sh", "-c", "echo 'Hello seccomp!' && sleep 1h"]%
+
+❯ kubectl apply -f pod.yaml
+pod/hello-seccomp created
+❯
+
+❯ kubectl logs hello-seccomp
+Hello seccomp!
+❯
+
+-- a pod with seccomp custom profile.
+
+-- seccomp profiles resides in /var/lib/kubelet/seccomp
+
+root@kind-worker:/# cd /var/lib/kubelet/
+root@kind-worker:/var/lib/kubelet# ls
+actuated_pods_state   cpu_manager_state     pki               pods
+allocated_pods_state  device-plugins        plugins
+checkpoints           kubeadm-flags.env     plugins_registry
+config.yaml           memory_manager_state  pod-resources
+root@kind-worker:/var/lib/kubelet# mkdir -p seccomp/profiles
+root@kind-worker:/var/lib/kubelet#
+
+root@kind-worker:/var/lib/kubelet/seccomp/profiles# pwd
+/var/lib/kubelet/seccomp/profiles
+root@kind-worker:/var/lib/kubelet/seccomp/profiles# ls
+touch-violation.json
+root@kind-worker:/var/lib/kubelet/seccomp/profiles# cat touch-violation.json
+{
+    "defaultAction": "SCMP_ACT_ALLOW",
+    "architectures": [
+        "SCMP_ARCH_X86_64",
+        "SCMP_ARCH_X86",
+        "SCMP_ARCH_X32"
+    ],
+    "syscalls": [
+        {
+            "names": [
+                "mkdir",
+                "mkdirat"
+            ],
+            "action": "SCMP_ACT_ERRNO"
+        }
+    ]
+}
+
+root@kind-worker:/var/lib/kubelet/seccomp/profiles#
+
+❯ cat pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hello-seccomp
+spec:
+  securityContext:
+    seccompProfile:
+      type: Localhost
+      localhostProfile: profiles/touch-violation.json
+  containers:
+  - name: hello
+    image: busybox:1.28
+    command: ["sh", "-c", "echo 'Hello seccomp!' && sleep 1h"]
+    securityContext:
+      allowPrivilegeEscalation: false%
+
+
+❯ kubectl exec -it hello-seccomp -- /bin/sh
+/ # ls
+bin           etc           proc          root          tmp           var
+dev           home          product_uuid  sys           usr
+/ # mkdir test
+mkdir: can't create directory 'test': Operation not permitted
+/ #
+
+-- another command to look
+
+kubectl exec nginx -- dmesg
+
+-- kubesec
+
+-- say if we have a following yaml for a pod,
+
+❯ cat kubesec-test.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kubesec-demo
+spec:
+  containers:
+  - name: kubesec-demo
+    image: gcr.io/google-samples/node-hello:1.0
+    securityContext:
+      readOnlyRootFilesystem: true
+
+❯
+
+-- then we can run following, to check from the kubesec from cli by following
+
+❯ docker run -i kubesec/kubesec:512c5e0 scan /dev/stdin < kubesec-test.yaml
+Unable to find image 'kubesec/kubesec:512c5e0' locally
+512c5e0: Pulling from kubesec/kubesec
+c87736221ed0: Pull complete
+5dfbfe40753f: Pull complete
+b91424b4f19c: Pull complete
+0ab7f5410346: Pull complete
+32836ab12770: Pull complete
+0cff159cca1a: Pull complete
+Digest: sha256:8b1e0856fc64cabb1cf91fea6609748d3b3ef204a42e98d0e20ebadb9131bcb7
+Status: Downloaded newer image for kubesec/kubesec:512c5e0
+WARNING: The requested image's platform (linux/amd64) does not match the detected host platform (linux/arm64/v8) and no specific platform was requested
+[
+  {
+    "object": "Pod/kubesec-demo.default",
+    "valid": true,
+    "message": "Passed with a score of 1 points",
+    "score": 1,
+    "scoring": {
+      "advise": [
+        {
+          "selector": ".spec .serviceAccountName",
+          "reason": "Service accounts restrict Kubernetes API access and should be configured with least privilege"
+        },
+        {
+          "selector": "containers[] .resources .limits .cpu",
+
+-- output cut --
