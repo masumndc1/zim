@@ -1,0 +1,27 @@
+
+
+-- distroless image:
+
+❯  docker pull gcr.io/distroless/static-debian12
+Using default tag: latest
+latest: Pulling from distroless/static-debian12
+4db96f2c7ae9: Pull complete
+990a9c434e5e: Pull complete
+f7c03e5221c3: Pull complete
+3214acf345c0: Pull complete
+39dc083afc39: Pull complete
+bf7a4185f015: Pull complete
+2780920e5dbf: Pull complete
+7c12895b777b: Pull complete
+dd64bf2dd177: Pull complete
+52630fc75a18: Pull complete
+b839dfae01f6: Pull complete
+dcaa5a89b0cc: Pull complete
+Digest: sha256:d75cdd72874d4790092fcb1b058493ecf6bb5bf2b2b897045b00ff01d91843f2
+Status: Downloaded newer image for gcr.io/distroless/static-debian12:latest
+gcr.io/distroless/static-debian12:latest
+
+>
+
+❯ docker image ls | grep static
+gcr.io/distroless/static-debian12:latest                                               d75cdd72874d       6.18MB          721kB
