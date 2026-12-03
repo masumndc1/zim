@@ -1,0 +1,59 @@
+
+
+-- psa: pod security admission
+
+metadata:
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+
+-- psa modes: enforce, audit, warn
+-- psa levels: privileged, baseline, restricted
+
+-- example:
+
+❯ cat psa-namespace.yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: psa
+  labels:
+    pod-security.kubernetes.io/enforce: restricted%
+❯ cat psa-non-violating-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: busybox-psa-compliance
+  namespace: psa
+spec:
+  containers:
+  - image: busybox:1.35.0
+    name: busybox
+    command: ["sh", "-c", "sleep 1h"]
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop: ["ALL"]
+      runAsNonRoot: true
+      runAsUser: 2000
+      runAsGroup: 3000
+      seccompProfile:
+        type: RuntimeDefault
+
+❯ kubectl apply -k ./
+namespace/psa created
+pod/busybox-psa-compliance created
+
+-- further when we try to run another pod which violates the psa
+-- we got the error.
+
+❯ kubectl apply -f psa-violating-pod.yaml
+
+Error from server (Forbidden): error when creating "psa-violating-pod.yaml":
+pods "busybox-violating" is forbidden: violates PodSecurity
+"restricted:latest": allowPrivilegeEscalation != false (container
+"busybox" must set securityContext.allowPrivilegeEscalation=false),
+unrestricted capabilities (container "busybox" must set
+securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or
+container "busybox" must set securityContext.runAsNonRoot=true), seccompProfile
+(pod or container "busybox" must set securityContext.seccompProfile.type to
+"RuntimeDefault" or "Localhost")
