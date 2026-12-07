@@ -1,0 +1,25 @@
+
+
+
+-- temporary
+
+sudo mkfs.ext4 /dev/sdb
+# OR for XFS:
+# sudo mkfs.xfs /dev/sdb
+
+sudo mount /dev/sdb /mnt
+
+df -h /mnt
+
+-- permanently
+
+sudo blkid /dev/sdb
+/dev/sdb: UUID="a1b2c3d4-e5f6-7890-1234-567890abcdef" BLOCK_SIZE="4096" TYPE="ext4"
+
+-- cat /etc/fstab
+UUID=a1b2c3d4-e5f6-7890-1234-567890abcdef  /mnt  ext4  defaults,nofail  0  2
+
+-- test it
+sudo umount /mnt
+sudo mount -a
+df -h /mnt
