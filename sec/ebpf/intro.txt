@@ -1,0 +1,77 @@
+
+
+-- eBPF:
+-- little bit of introduction of it.
+--
+-- it allows first to allow or reject user space programe from system call.
+--
+-- some notable tools based on ebpf:
+-- cilium, katran, a layer 4 load balancer which is used by meta.
+-- lsm bpf, which is attached to the linux security module (lsm)
+--
+-- system call to interacting with ebpf is bpf() and the helper function
+-- start with bpf_, different type of ebpf programme are indentified by
+-- BPF_PROG_TYPE.
+
+-- tracing of syscalls made when we run a command on linux machine.
+
+-- here you can see a simple echo command to print "hello" on screen, can call
+-- many kernel system calls.
+
+❯ echo "hello"
+hello
+
+❯ strace -c echo "hello"
+hello
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 48.92    0.000841         841         1           execve
+ 14.78    0.000254           8        30        12 openat
+ 12.74    0.000219           9        22           mmap
+  7.10    0.000122           6        19           fstat
+  5.58    0.000096           4        20           close
+  2.09    0.000036          12         3           mprotect
+  1.34    0.000023           7         3           read
+  1.28    0.000022          22         1           rseq
+  1.05    0.000018          18         1           write
+  0.99    0.000017           5         3           brk
+  0.87    0.000015          15         1           munmap
+  0.81    0.000014          14         1         1 access
+  0.58    0.000010           5         2           pread64
+  0.35    0.000006           6         1           futex
+  0.35    0.000006           6         1           prlimit64
+  0.35    0.000006           6         1           getrandom
+  0.29    0.000005           5         1           arch_prctl
+  0.29    0.000005           5         1           set_robust_list
+  0.23    0.000004           4         1           set_tid_address
+------ ----------- ----------- --------- --------- ----------------
+100.00    0.001719          15       113        13 total
+
+--
+
+-- example of a ebpf programme from bcc python module. this hello.py is
+-- the user space programme which load ebpf function into the kernel
+-- on the other hand,
+-- hello() is the ebpf function which loads and runs in the kernel.
+
+root@# cat hello.py
+#!/usr/bin/env python3
+from bcc import BPF
+import sys
+
+# hello is a function which will be loaded into the kernel.
+program = r"""
+int hello(void *ctx) {
+    bpf_trace_printk("Hello World!");
+    return 0;
+}
+"""
+
+b = BPF(text=program)
+syscall = b.get_syscall_fnname("execve")
+b.attach_kprobe(event=syscall, fn_name="hello")
+
+try:
+    b.trace_print()
+except KeyboardInterrupt:
+    sys.exit(0)
