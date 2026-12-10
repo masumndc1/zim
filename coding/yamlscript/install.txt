@@ -13,6 +13,77 @@ License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>
 This is free software: you are free to change and redistribute it.
 There is NO WARRANTY, to the extent permitted by law.
 ❯
-❯ source <(curl -sL https://in-1.cc) --local ys libys
->
 
+❯ source <(curl -sL https://in-1.cc) --local ys libys
+
+-- note: in freebsd i was having issue running following command
+-- issue was network get stucked whenever I run the command.
+-- rather, I have downloaded ys and libys package from upstream, and
+-- install manually.
+
+-- https://github.com/yaml/yamlscript/releases
+ys-0.3.9-freebsd-x64
+libys-0.3.9-freebsd-x64.tar.xz
+
+❯ cd libys-0.3.9-freebsd-x64
+❯ ls
+
+ graal_isolate.h   libys-glojure.h   libys-glojure.so   libys.0.3.9.h
+ libys.so   libys.so.0   libys.so.0.3.9   Makefile
+
+❯ make
+> sudo make install
+
+-- similarly
+
+❯ cd ys-0.3.9-freebsd-x64
+❯ ls
+ m2   Makefile   ys   ys-0   ys-0.3.9
+
+❯ make
+> sudo make install
+
+❯ ys --version
+YS (YAMLScript) 0.3.9
+❯ ys --help
+
+ys - The YS Command Line Tool - v0.3.9
+
+Usage: ys [<option...>] [<file>]
+
+Options:
+
+  -e, --eval YSEXPR        Evaluate a YS expression
+                             multiple -e values are joined by newline
+  -l, --load               Output the (compact) JSON of YS evaluation
+  -f, --file FILE          Explicitly indicate input file
+
+  -c, --compile            Compile YS to source or an artifact
+  -p, --print              Print the final evaluation result value
+  -o, --output FILE        Write load or compile output to FILE
+  -s, --stream             Output all multi-document results
+
+  -T, --to FORMAT          Output format or compile target
+                             json, yaml, csv, tsv, edn
+                             bb, clj, clj+, bin, go, dir, lib, so,
+                             dylib, dll, h, js, html, wasm, serve
+  -J, --json               Output pretty JSON for --load
+  -Y, --yaml               Output YAML for --load
+  -U, --unordered          Do not preserve mapping key order
+
+  -m, --mode MODE          Add code, data, or bare mode for -e
+  -C, --clojure            Treat input as Clojure code
+
+  -d                       Debug all compilation stages
+  -D, --debug-stage STAGE  Debug one compilation stage
+  -S, --stack-trace        Print full stack traces for errors
+  -x, --xtrace             Trace expressions before evaluation
+
+      --install            Install the libys shared library
+      --upgrade            Upgrade ys and libys
+      --install-m2         Install the ys.v0 jars into ~/.m2
+
+      --version            Print version and exit
+  -h, --help               Print this help and exit
+
+>
