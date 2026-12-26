@@ -103,4 +103,7 @@ service searxng start
 
 -- now try to open http://127.0.0.1:8888
 
+-- if our llm is located in the separate server then, we can do the tunneling.
+ssh -N -L 11434:127.0.0.1:11434 user@192.168.2.1
 
+-- then we can use a python binding for it.
