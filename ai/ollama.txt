@@ -1,0 +1,31 @@
+
+
+-- download and install ollama
+https://ollama.com/download/linux
+
+-- manual download and install for both mac and linux.
+curl -fsSL https://ollama.com/install.sh | sh
+
+-- ollama for security
+https://ollama.com/use-cases/security
+
+-- another way
+
+brew install --cask ollama-app
+ollama --version
+ollama run qwen3.5:4b
+
+-- in linux, install
+sudo apt update && sudo apt install -y curl
+curl -fsSL https://ollama.com/install.sh | sh
+
+ollama run llama3.2:3b
+
+-- notes:
+-- Avoid swap thrashing: If free -h shows heavy swap during generation, step
+-- down to a smaller tag (1b–3b) or lower context length (num_ctx).
+-- Single-request focus: Keep OLLAMA_NUM_PARALLEL=1 and OLLAMA_MAX_LOADED_MODELS=1
+-- so two requests don't double memory pressure.
+-- Check CPU instruction sets: Modern x86_64/ARM64 CPUs handle llama.cpp/Ollama
+-- kernels fine; very old CPUs without AVX2 will feel sluggish even on 3B models.
+
