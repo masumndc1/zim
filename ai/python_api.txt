@@ -1,0 +1,26 @@
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:11434/v1", api_key="not-needed")
+history = []
+
+while True:
+    user_input = input("You: ").strip()
+    if not user_input or user_input.lower() in {"exit", "quit"}:
+        break
+
+    history.append({"role": "user", "content": user_input})
+    print("Assistant: ", end="", flush=True)
+
+    chunks = []
+    stream = client.chat.completions.create(
+        model="llama3.2",
+        messages=history,
+        stream=True,
+    )
+    for event in stream:
+        delta = event.choices[0].delta.content or ""
+        print(delta, end="", flush=True)
+        chunks.append(delta)
+
+    print()
+    history.append({"role": "assistant", "content": "".join(chunks)})
